@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>わたしのニュース</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ニュース"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eef0f8);--sub:light-dark(#555b6e,#a3aac0);--zone:light-dark(#eef2ff,#151b30);--line:light-dark(#d5dbee,#2a3350);--co:light-dark(#1240e0,#1d44cf);--link:light-dark(#1240e0,#93abff);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + var(--b));-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{min-height:44px;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.45}
+.in{max-width:760px;margin:auto;padding-inline:16px}
+header{background:var(--co);color:#fff;padding-top:var(--t)}
+header .in{display:flex;align-items:center;gap:12px;padding-block:14px 12px}
+header h1{font-size:22px}header p{font-size:13px;opacity:.9}
+#up{background:#fff;color:#1240e0;font-weight:700;border-radius:6px;padding:0 18px;white-space:nowrap}#up:disabled{opacity:.7}
+.note{background:var(--zone);font-size:14px}.note .in{padding-block:10px}
+#cats{display:flex;gap:8px;padding-block:12px}#cats button{flex:1 0 auto;padding:0 8px;border-radius:6px;background:var(--zone);font-size:14px;font-weight:500}
+#cats [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);-webkit-appearance:none}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 44px;border-bottom:1px solid var(--line)}
+.op{text-align:start;padding:16px 8px 16px 0;display:block}
+.it h2{font-size:17px}.mt{font-size:13px;color:var(--sub);display:block;margin-top:6px}
+.tg{display:inline-block;font-size:13px;font-weight:700;color:var(--link)}
+.sv{padding:0;margin-top:10px;display:grid;place-items:center;align-self:start;width:44px}
+.sv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.sv[aria-pressed=true] svg{fill:var(--link);stroke:var(--link)}
+.top{background:var(--co);color:#fff;border:0;border-radius:8px;margin-top:12px;padding-left:16px}
+.top h2{font-size:24px}.top .ld{display:block;margin-top:8px;font-size:15px}.top .mt,.top .tg{color:#fff;opacity:.9}.top .sv[aria-pressed=true] svg{fill:#fff;stroke:#fff}
+.no{padding:48px 0;text-align:center;color:var(--sub)}
+#more,.big{width:100%;margin-top:12px;background:var(--zone);border-radius:6px;font-weight:700}
+#set{padding-top:16px}#set h2{font-size:18px}#set p{font-size:14px;color:var(--sub);margin:6px 0 10px}#set h2+p+*{margin-bottom:24px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--b)}
+nav .in{display:flex}nav button{flex:1;height:60px;font-size:14px;font-weight:500;color:var(--sub)}nav [aria-current=page]{color:var(--link);font-weight:700;box-shadow:inset 0 3px var(--link)}
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--ink);overflow-y:auto}
+.bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding-top:var(--t)}.bar .in{display:flex;justify-content:space-between;padding-block:6px}.bar button{font-weight:700;color:var(--link);padding:0 8px}
+#art{padding-block:22px calc(60px + var(--b))}#art h2{font-size:25px}#art .ld{font-weight:600;margin-top:16px}#art .b{margin-top:18px;line-height:1.95;overflow-wrap:anywhere}
+#art a{color:var(--link);font-weight:700;display:inline-block;padding:14px 0}#art .st{background:var(--zone);border-radius:8px;padding:12px 16px;margin-top:20px;font-size:14px}
+</style></head><body>
+<header><div class="in"><div style="flex:1"><h1>わたしのニュース</h1><p id="day"></p></div><button id="up">更新</button></div></header>
+<div class="note" id="inst" hidden><div class="in"><b>まずホーム画面に追加してください。</b>Safariの共有ボタン→「ホーム画面に追加」で、アイコンからアプリとして開けます。保存した記事はSafariとアプリで別々になるので、追加したあとに使い始めるのがおすすめです。</div></div>
+<div class="note" id="msg" role="status" hidden><div class="in"></div></div>
+<main class="in">
+<div id="cats" role="group" aria-label="ジャンル"></div>
+<input id="q" type="search" placeholder="記事をさがす" aria-label="記事をさがす">
+<section id="set" hidden>
+<h2><label for="kw">気になるテーマ</label></h2><p>「TikTok、為替、生成AI」のように入れると、その言葉を含む新しい記事が上に並びます。</p><input id="kw" placeholder="例：TikTok、為替、生成AI">
+<h2>保存した記事の本文</h2><p>記事を保存すると、「Jina Reader」という外部サービスを通して本文を取り込みます。記事のURLがこのサービスに送られます。会員限定の部分は取り込めません。複数ページの記事は1ページ目だけです。</p></section>
+<div id="list"></div><button id="more" hidden>もっと見る</button></main>
+<nav aria-label="画面"><div class="in"><button data-v="home">ニュース</button><button data-v="saved">保存した記事</button><button data-v="set">設定</button></div></nav>
+<dialog id="dlg" aria-labelledby="ah"><div class="bar"><div class="in"><button id="cl">もどる</button><button id="ds"></button></div></div><div class="in" id="art"></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),CATS=['マーケティング','経済','AI'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let news=get('news',{items:[]}),saved={},st={v:'home',c:'',q:'',o:null,n:40},kw=get('kw',''),busy=new Set();
+const idb=new Promise((ok,ng)=>{const r=indexedDB.open('mynews',1);r.onupgradeneeded=()=>r.result.createObjectStore('saved',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+const tx=async(m,f)=>{const d=await idb;return new Promise((ok,ng)=>{const t=d.transaction('saved',m),q=f(t.objectStore('saved'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ng(t.error)})};
+const say=t=>{$('msg').hidden=!t;$('msg').firstElementChild.textContent=t||''};
+const when=s=>{const d=new Date(s),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ja-JP',{hour:'numeric',minute:'2-digit'}):`${d.getMonth()+1}月${d.getDate()}日`};
+const keys=()=>kw.split(/[、,，\s]+/).filter(Boolean).map(x=>x.toLowerCase());
+const hit=a=>{const t=(a.title+a.desc).toLowerCase();return keys().find(k=>t.includes(k))};
+const mark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.6-6 4.6z"/></svg>';
+const row=(a,top)=>`<article class="it${top?' top':''}"><button class="op" data-o="${esc(a.id)}">${hit(a)?`<span class="tg">気になるテーマ：${esc(hit(a))}</span>`:''}<h2>${esc(a.title)}</h2>${top&&a.desc?`<span class="ld">${esc(a.desc)}</span>`:''}<span class="mt">${esc(a.cat)}・${esc(a.src)}・${when(a.date)}${st.v==='saved'?'・'+(busy.has(a.id)?'本文を保存中':a.text?'本文あり':'説明だけ'):''}</span></button><button class="sv" data-s="${esc(a.id)}" aria-pressed="${!!saved[a.id]}" aria-label="保存：${esc(a.title)}">${mark}</button></article>`;
+function draw(){
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===st.v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  const s=st.v==='set',sv=st.v==='saved';$('set').hidden=!s;$('cats').hidden=$('q').hidden=$('list').hidden=s;
+  $('cats').innerHTML=['',...CATS].map(c=>`<button data-c="${c}" aria-pressed="${st.c===c}">${c||'すべて'}</button>`).join('');
+  $('day').textContent=news.updated?`${when(news.updated)} 時点のニュース`:new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'long'});
+  const q=st.q.trim().toLowerCase(),sc=a=>Date.parse(a.date)+(hit(a)?864e5:0);
+  const l=(sv?Object.values(saved).sort((a,b)=>b.at-a.at):[...news.items].sort((a,b)=>sc(b)-sc(a))).filter(a=>(!st.c||a.cat===st.c)&&(!q||(a.title+a.desc+(a.text||[]).join('')).toLowerCase().includes(q)));
+  $('list').innerHTML=l.slice(0,st.n).map((a,i)=>row(a,!i&&!sv&&!q)).join('')||`<p class="no">${q?'見つかりませんでした。':sv?'記事のしおりマークを押すと、本文ごとここに保存されます。':'まだニュースが届いていません。少し待ってから「更新」を押してください。'}</p>`;
+  $('more').hidden=s||l.length<=st.n;
+  if(st.o)view();
+}
+function view(){
+  const a=saved[st.o.id]||st.o,s=saved[a.id];$('ds').textContent=s?'保存をやめる':'保存する';
+  $('art').innerHTML=`<h2 id="ah">${esc(a.title)}</h2><span class="mt">${esc(a.cat)}・${esc(a.src)}・${when(a.date)}</span>${a.desc?`<p class="ld">${esc(a.desc)}</p>`:''}${(a.text||[]).map(p=>`<p class="b">${esc(p)}</p>`).join('')}${s&&!a.text?`<div class="st">${busy.has(a.id)?'本文を保存しています…':'本文は取り込めませんでした。タイトルと説明だけ保存しています。<br><button class="big" id="re">もう一度取り込む</button>'}</div>`:!s?'<div class="st">「保存する」を押すと、本文を取り込んでオフラインでも読めるようにします。</div>':''}${/^https:\/\//.test(a.url)?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.src)}で読む</a>`:''}`;
+}
+function extract(md){
+  const o=[];md=md.split('Markdown Content:').pop();
+  for(let l of md.split('\n')){
+    if(o.length>1&&/^(#+\s*)?(関連記事|関連リンク|あわせて読みたい|こちらもおすすめ|Special|Copyright|アクセスランキング)/.test(l.trim()))break;
+    if(/^\s*#/.test(l))continue;
+    l=l.replace(/!\[[^\]]*\]\([^)]*\)/g,'');const links=(l.match(/\[[^\]]*\]\([^)]*\)/g)||[]).join('').replace(/\]\([^)]*\)/g,'').length;
+    l=l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^\s*(?:(?:>|\*|-|\d+\.)\s+)+/,'').replace(/[*_`]{1,3}/g,'').trim();
+    if(l.length<25||!l.includes('。')||links>l.length/2)continue;
+    if(/ログイン|会員登録|利用規約|メールマガジン|Cookie|JavaScript|無断転載|All Rights Reserved/i.test(l)&&l.length<160)continue;
+    if(!o.includes(l))o.push(l);
+  }
+  return o;
+}
+async function body(id){
+  const a=saved[id];if(!a||a.text||busy.has(id))return;busy.add(id);draw();
+  try{
+    const r=await fetch('https://r.jina.ai/'+a.url,{signal:AbortSignal.timeout?.(45000)});if(!r.ok)throw 0;
+    const t=extract(await r.text());
+    if(t.join('').length>120&&saved[id]){const b={...saved[id],text:t};await tx('readwrite',s=>s.put(b));if(saved[id])saved[id]=b;else await tx('readwrite',s=>s.delete(id))}
+  }catch{}
+  busy.delete(id);draw();
+}
+async function toggle(a){
+  try{
+    if(saved[a.id]){await tx('readwrite',s=>s.delete(a.id));delete saved[a.id];draw()}
+    else{const b={...a,at:Date.now()};await tx('readwrite',s=>s.put(b));saved[a.id]=b;draw();navigator.storage?.persist?.();body(a.id)}
+  }catch{say('保存できませんでした。スマホの空き容量を確かめてください。')}
+}
+async function update(tap){
+  $('up').disabled=true;$('up').textContent='更新中';
+  const o=location.hostname.split('.')[0],p=location.pathname.split('/')[1]||'my-news',t='?t='+Date.now();let ok=null;
+  for(const u of[`https://raw.githubusercontent.com/${o}/${p}/main/news.json${t}`,'news.json'+t])try{const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout?.(12000)});if(r.ok){const j=await r.json();if(Array.isArray(j.items)){ok=j;break}}}catch{}
+  if(ok){news=ok;put('news',ok);say(tap?'更新しました。ニュースは約2時間ごとに新しくなります。':'')}
+  else say(navigator.onLine?(news.items.length?'新しいニュースを取れませんでした。前回の分を表示しています。':''):'オフラインです。保存した記事と、前回の見出しを読めます。');
+  $('up').disabled=false;$('up').textContent='更新';draw();
+}
+const find=id=>saved[id]||news.items.find(a=>a.id===id);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('v'in d){st.v=d.v;st.n=40;draw();scrollTo(0,0)}else if('c'in d){st.c=d.c;st.n=40;draw()}else if(d.o){st.o=find(d.o);if(st.o){view();$('dlg').showModal();$('dlg').scrollTop=0}}else if(d.s){const a=find(d.s);a&&toggle(a)}
+  else if(b.id==='up')update(1);else if(b.id==='more'){st.n+=40;draw()}else if(b.id==='cl')$('dlg').close();else if(b.id==='ds')toggle(st.o);else if(b.id==='re')body(st.o.id)});
+$('dlg').addEventListener('close',()=>{st.o=null});
+$('q').addEventListener('input',e=>{st.q=e.target.value;draw()});
+$('kw').value=kw;$('kw').addEventListener('input',e=>{kw=e.target.value;put('kw',kw)});
+$('inst').hidden=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+draw();
+tx('readonly',s=>s.getAll()).then(l=>{for(const a of l)saved[a.id]=a;draw();if(navigator.onLine)Object.values(saved).filter(a=>!a.text).slice(0,3).forEach(a=>body(a.id))}).catch(()=>say('この開き方では記事を保存できません。ホーム画面のアイコンから開いてください。'));
+update();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-Date.parse(news.updated||0)>72e5)update()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
