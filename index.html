@@ -48,7 +48,7 @@ dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-hei
 <input id="q" type="search" placeholder="記事をさがす" aria-label="記事をさがす">
 <section id="set" hidden>
 <h2><label for="kw">気になるテーマ</label></h2><p>「TikTok、為替、生成AI」のように入れると、その言葉を含む新しい記事が上に並びます。</p><input id="kw" placeholder="例：TikTok、為替、生成AI">
-<h2>保存した記事の本文</h2><p>記事を保存すると、「Jina Reader」という外部サービスを通して本文を取り込みます。記事のURLがこのサービスに送られます。会員限定の部分は取り込めません。複数ページの記事は1ページ目だけです。</p></section>
+<h2>保存した記事の本文</h2><p>記事を保存すると、「Jina Reader」という外部サービスを通して本文を取り込みます。記事のURLがこのサービスに送られます。ニュース一覧には、本文を最後まで取り込めると確認できた記事だけが並びます。</p></section>
 <div id="list"></div><button id="more" hidden>もっと見る</button></main>
 <nav aria-label="画面"><div class="in"><button data-v="home">ニュース</button><button data-v="saved">保存した記事</button><button data-v="set">設定</button></div></nav>
 <dialog id="dlg" aria-labelledby="ah"><div class="bar"><div class="in"><button id="cl">もどる</button><button id="ds"></button></div></div><div class="in" id="art"></div></dialog>
@@ -81,25 +81,47 @@ function view(){
   const a=saved[st.o.id]||st.o,s=saved[a.id];$('ds').textContent=s?'保存をやめる':'保存する';
   $('art').innerHTML=`<h2 id="ah">${esc(a.title)}</h2><span class="mt">${esc(a.cat)}・${esc(a.src)}・${when(a.date)}</span>${a.desc?`<p class="ld">${esc(a.desc)}</p>`:''}${(a.text||[]).map(p=>`<p class="b">${esc(p)}</p>`).join('')}${s&&!a.text?`<div class="st">${busy.has(a.id)?'本文を保存しています…':'本文は取り込めませんでした。タイトルと説明だけ保存しています。<br><button class="big" id="re">もう一度取り込む</button>'}</div>`:!s?'<div class="st">「保存する」を押すと、本文を取り込んでオフラインでも読めるようにします。</div>':''}${/^https:\/\//.test(a.url)?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.src)}で読む</a>`:''}`;
 }
-function extract(md){
-  const o=[];md=md.split('Markdown Content:').pop();
-  for(let l of md.split('\n')){
-    if(o.length>1&&/^(#+\s*)?(関連記事|関連リンク|あわせて読みたい|こちらもおすすめ|Special|Copyright|アクセスランキング)/.test(l.trim()))break;
-    if(/^\s*#/.test(l))continue;
-    l=l.replace(/!\[[^\]]*\]\([^)]*\)/g,'');const links=(l.match(/\[[^\]]*\]\([^)]*\)/g)||[]).join('').replace(/\]\([^)]*\)/g,'').length;
+const HEAD=/^#+\s*[【\[]?(関連記事|関連リンク|関連キーワード|あわせて読みたい|こんな記事も|こちらもおすすめ|おすすめ|この記事の筆者|この記事のキーワード|筆者の人気記事|アクセスランキング|人気記事|新着記事|最新記事)/;
+const WALL=/(有料会員|会員)限定(です|記事)|残り\s*[\d,]+\s*文字|(続き|全文)(を読む|は|を見る).{0,20}(会員|ログイン|登録)|I'm not a robot|requiring CAPTCHA|returned error [45]\d\d/i;
+function readPage(md){
+  const title=(/^Title:\s*(.*)$/m.exec(md)||[])[1]||'';
+  const top=md.split('Markdown Content:')[0];let ls=md.slice(top.length).split('\n');
+  const key=title.replace(/\s/g,'').slice(0,12);
+  if(key)for(let i=ls.length-1;i>=0;i--)if(/^#\s/.test(ls[i])&&ls[i].replace(/[\s\[\]]/g,'').includes(key)){ls=ls.slice(i+1);break}
+  const o=[],zone=[top];
+  for(let l of ls){
+    l=l.trim();
+    if(o.length&&(HEAD.test(l)||/^Copyright\s*(©|\(c\))/i.test(l)))break;
+    zone.push(l);
+    if(l.startsWith('#'))continue;
+    l=l.replace(/!\[[^\]]*\]\([^)]*\)/g,'');
+    const links=(l.match(/\[[^\]]*\]\([^)]*\)/g)||[]).join('').replace(/\]\([^)]*\)/g,'').length;
     l=l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^\s*(?:(?:>|\*|-|\d+\.)\s+)+/,'').replace(/[*_`]{1,3}/g,'').trim();
     if(l.length<25||!l.includes('。')||links>l.length/2)continue;
-    if(/ログイン|会員登録|利用規約|メールマガジン|Cookie|JavaScript|無断転載|All Rights Reserved/i.test(l)&&l.length<160)continue;
+    if(/ログイン|会員登録|利用規約|メールマガジン|メルマガ|Cookie|JavaScript|無断転載|Google 検索の|All Rights Reserved/i.test(l)&&l.length<160)continue;
     if(!o.includes(l))o.push(l);
   }
-  return o;
+  return{title,text:o,wall:WALL.test(zone.join('\n'))};
+}
+function nextPages(url,md,title){
+  const base=url.replace(/\.html$|\/$/,''),esc=base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),s=new Map();
+  for(const m of md.matchAll(new RegExp('\\((' + esc + '(?:\\.html|/)?(?:_|/|\\?(?:page|p)=)([2-9])(?:\\.html|/)?)\\)','g')))s.set(+m[2],m[1]);
+  const n=+((/[（(]1\/(\d+)\s*ページ[）)]/.exec(title)||[])[1]||0);
+  if(/\.itmedia\.co\.jp\//.test(url))for(let i=2;i<=Math.min(n,9);i++)if(!s.has(i))s.set(i,/\.html$/.test(url)?base+'_'+i+'.html':base+'/'+i);
+  return[...s].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+}
+// 最後のページまで読めたときだけ本文を返す。読めない記事は null
+async function readArticle(url,get){
+  const md=await get(url),a=readPage(md);
+  if(a.wall||a.text.join('').length<200)return null;
+  for(const u of nextPages(url,md,a.title)){const b=readPage(await get(u));if(b.wall||!b.text.length)return null;for(const t of b.text)if(!a.text.includes(t))a.text.push(t)}
+  return a.text;
 }
 async function body(id){
   const a=saved[id];if(!a||a.text||busy.has(id))return;busy.add(id);draw();
   try{
-    const r=await fetch('https://r.jina.ai/'+a.url,{signal:AbortSignal.timeout?.(45000)});if(!r.ok)throw 0;
-    const t=extract(await r.text());
-    if(t.join('').length>120&&saved[id]){const b={...saved[id],text:t};await tx('readwrite',s=>s.put(b));if(saved[id])saved[id]=b;else await tx('readwrite',s=>s.delete(id))}
+    const t=await readArticle(a.url,async u=>{const r=await fetch('https://r.jina.ai/'+u,{signal:AbortSignal.timeout?.(45000)});if(!r.ok)throw 0;return r.text()});
+    if(t&&saved[id]){const b={...saved[id],text:t};await tx('readwrite',s=>s.put(b));if(saved[id])saved[id]=b;else await tx('readwrite',s=>s.delete(id))}
   }catch{}
   busy.delete(id);draw();
 }
