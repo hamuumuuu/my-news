@@ -58,6 +58,7 @@ function readPage(md){
       keep.push({n:h?h[1].length:0,t:kind+l});continue;
     }
     if(/ログイン|会員登録|利用規約|メールマガジン|メルマガ|Cookie|JavaScript|無断転載|Google 検索の|All Rights Reserved/i.test(l)&&l.length<160)continue;
+    if(/^\|.*\|$/.test(l))l=l.slice(1,-1).split('|').map(x=>x.trim()).filter(Boolean).join('：');
     if(!o.includes(l)){o.push(...keep.map(k=>k.t),(kind&&!h?'・':'')+l);keep=[]}
   }
   return{title,text:o,wall:WALL.test(zone.join('\n'))};
