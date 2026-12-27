@@ -7,10 +7,10 @@ const FEEDS=[
   {cat:M,src:'Web担当者Forum',url:'https://webtan.impress.co.jp/rss.xml'},
   {cat:M,src:'アドタイ',url:'https://www.advertimes.com/feed/'},
   {cat:M,src:'ITmedia マーケティング',url:'https://rss.itmedia.co.jp/rss/2.0/marketing.xml'},
-  {cat:K,src:'Yahoo!ニュース',url:'https://news.yahoo.co.jp/rss/topics/business.xml'},
   {cat:K,src:'ITmedia ビジネス',url:'https://rss.itmedia.co.jp/rss/2.0/business.xml'},
   {cat:K,src:'財経新聞',url:'https://www.zaikei.co.jp/rss/sections/economy.xml'},
   {cat:A,src:'ITmedia AI＋',url:'https://rss.itmedia.co.jp/rss/2.0/aiplus.xml'},
+  {cat:A,src:'FASTCODING BLOG',url:'https://fastcoding.jp/blog/feed/'},
 ];
 const DAYS=30,PER_FEED=30;
 const ent=s=>s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|quot|apos|nbsp|amp));/gi,(m,h,d,n)=>h?String.fromCodePoint(parseInt(h,16)):d?String.fromCodePoint(+d):{lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',amp:'&'}[n.toLowerCase()]);
@@ -21,8 +21,7 @@ const hash=s=>{let h=5381n;for(const c of s)h=(h*33n^BigInt(c.codePointAt(0)))&0
 function parse(xml,f){
   return(xml.match(/<item[\s>][\s\S]*?<\/item>/gi)||[]).map(x=>{
     if(f.only&&!f.only.test(raw(x,'category')))return null;
-    let url=raw(x,'link'),c=raw(x,'comments');
-    if(/news\.yahoo\.co\.jp\/articles\/\w+\/comments/.test(c))url=c.replace(/\/comments.*$/,'');
+    let url=raw(x,'link');
     url=url.replace(/[?&](utm_[^&]*|source=rss)(?=&|$)/g,'').replace(/[?&]$/,'').replace(/^([^?]*)&/,'$1?');
     const d=new Date(raw(x,'pubDate')||raw(x,'dc:date'));
     let desc=raw(x,'description');
