@@ -10,6 +10,7 @@ const FEEDS=[
   {cat:K,src:'ITmedia ビジネス',url:'https://rss.itmedia.co.jp/rss/2.0/business.xml'},
   {cat:K,src:'財経新聞',url:'https://www.zaikei.co.jp/rss/sections/economy.xml'},
   {cat:A,src:'ITmedia AI＋',url:'https://rss.itmedia.co.jp/rss/2.0/aiplus.xml'},
+  {cat:A,src:'SHIFT AI',url:'https://shift-ai.co.jp/blog/feed/'},
   {cat:A,src:'FASTCODING BLOG',url:'https://fastcoding.jp/blog/feed/'},
 ];
 const DAYS=30,PER_FEED=30;
@@ -29,28 +30,35 @@ function parse(xml,f){
     desc=desc.split(/<p>The post /)[0];
     const title=text(raw(x,'title'));
     if(!title||!/^https:\/\//.test(url)||isNaN(d))return null;
-    return{id:hash(url),cat:f.cat,title:cut(title,140),desc:cut(text(desc),160),src:f.src,url,date:d.toISOString()};
+    return{id:hash(url),cat:f.cat,title:cut(title,140),desc:cut(text(desc).replace(/\s*\[…\]$/,'…'),160),src:f.src,url,date:d.toISOString()};
   }).filter(Boolean).slice(0,PER_FEED);
 }
-const HEAD=/^#+\s*[【\[]?(関連記事|関連リンク|関連キーワード|あわせて読みたい|こんな記事も|こちらもおすすめ|おすすめ|この記事の筆者|この記事のキーワード|筆者の人気記事|アクセスランキング|人気記事|新着記事|最新記事)/;
+const HEAD=/^#+\s*[【\[]?(関連記事|関連リンク|関連キーワード|あわせて読みたい|こんな記事も|こちらもおすすめ|おすすめ(の)?(記事|コラム|連載|特集|動画|コンテンツ)?\s*[】\]]?\s*$|この記事の筆者|この記事のキーワード|筆者の人気記事|アクセスランキング|人気記事|新着記事|最新記事)/;
 const WALL=/(有料会員|会員)限定(です|記事)|残り\s*[\d,]+\s*文字|(続き|全文)(を読む|は|を見る).{0,20}(会員|ログイン|登録)|I'm not a robot|requiring CAPTCHA|returned error [45]\d\d/i;
 function readPage(md){
   const title=(/^Title:\s*(.*)$/m.exec(md)||[])[1]||'';
   const top=md.split('Markdown Content:')[0];let ls=md.slice(top.length).split('\n');
   const key=title.replace(/\s/g,'').slice(0,12);
   if(key)for(let i=ls.length-1;i>=0;i--)if(/^#\s/.test(ls[i])&&ls[i].replace(/[\s\[\]]/g,'').includes(key)){ls=ls.slice(i+1);break}
-  const o=[],zone=[top];
+  const o=[],zone=[top];let keep=[]; // keep：見出し・箇条書き・表。次の段落が来たら本文に入れる
   for(let l of ls){
     l=l.trim();
     if(o.length&&(HEAD.test(l)||/^Copyright\s*(©|\(c\))/i.test(l)))break;
     zone.push(l);
-    if(l.startsWith('#'))continue;
     l=l.replace(/!\[[^\]]*\]\([^)]*\)/g,'');
+    const h=/^(#+)\s+(.+)$/.exec(l),kind=h?'■ ':/^(\*|-|\d+\.)\s+\S/.test(l)||/^\|.*\|$/.test(l)?'・':'';
+    if(/^\|[\s|:-]*\|$/.test(l))continue;
     const links=(l.match(/\[[^\]]*\]\([^)]*\)/g)||[]).join('').replace(/\]\([^)]*\)/g,'').length;
     l=l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^\s*(?:(?:>|\*|-|\d+\.)\s+)+/,'').replace(/[*_`]{1,3}/g,'').trim();
-    if(l.length<25||!l.includes('。')||links>l.length/2)continue;
+    if(h||l.length<25||!l.includes('。')||links>l.length/2){
+      if(!o.length||!kind||links>l.length/2)continue;
+      l=l.replace(/^#+\s*/,'').replace(/^\||\|$/g,'').split('|').map(x=>x.trim()).filter(Boolean).join('：');
+      if(!l||l==='目次')continue;
+      if(h)while(keep.length&&keep[keep.length-1].n>=h[1].length)keep.pop(); // 中身のない見出しは残さない
+      keep.push({n:h?h[1].length:0,t:kind+l});continue;
+    }
     if(/ログイン|会員登録|利用規約|メールマガジン|メルマガ|Cookie|JavaScript|無断転載|Google 検索の|All Rights Reserved/i.test(l)&&l.length<160)continue;
-    if(!o.includes(l))o.push(l);
+    if(!o.includes(l)){o.push(...keep.map(k=>k.t),(kind&&!h?'・':'')+l);keep=[]}
   }
   return{title,text:o,wall:WALL.test(zone.join('\n'))};
 }
@@ -65,7 +73,7 @@ function nextPages(url,md,title){
 async function readArticle(url,get){
   const md=await get(url),a=readPage(md);
   if(a.wall||a.text.join('').length<200)return null;
-  for(const u of nextPages(url,md,a.title)){const b=readPage(await get(u));if(b.wall||!b.text.length)return null;for(const t of b.text)if(!a.text.includes(t))a.text.push(t)}
+  for(const u of nextPages(url,md,a.title)){const b=readPage(await get(u));if(b.wall||!b.text.length)return null;for(const t of b.text)if(/^[・■]/.test(t)||!a.text.includes(t))a.text.push(t)}
   return a.text;
 }
 
